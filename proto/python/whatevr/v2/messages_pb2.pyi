@@ -989,6 +989,12 @@ class SendResult(_message.Message):
     message_id: str
     def __init__(self, message_id: _Optional[str] = ...) -> None: ...
 
+class SendCancel(_message.Message):
+    __slots__ = ("message_id",)
+    MESSAGE_ID_FIELD_NUMBER: _ClassVar[int]
+    message_id: str
+    def __init__(self, message_id: _Optional[str] = ...) -> None: ...
+
 class MessageReact(_message.Message):
     __slots__ = ("message_id", "emoji")
     MESSAGE_ID_FIELD_NUMBER: _ClassVar[int]

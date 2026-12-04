@@ -57,6 +57,7 @@ message Request {
     SendText send_text = 50;
     SendMedia send_media = 51;
     SendSticker send_sticker = 52;
+    SendCancel send_cancel = 53;
 
     // 60-89: messages
     MessageReact message_react = 60;

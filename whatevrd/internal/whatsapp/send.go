@@ -652,6 +652,11 @@ func (c *Client) sendOne(ctx context.Context, cli *whatsmeow.Client, o model.Out
 	case err != nil:
 		return err
 	}
+	// a cancel stops the upload under way; the queue says whether it was one
+	parent := ctx
+	ctx, done := c.inFlight.start(ctx, Ref{Chat: o.Chat, ID: o.ID})
+	defer done()
+	cancelled := func() bool { return errors.Is(c.ingest.MaySend(parent, o.Chat, o.ID), ingest.ErrCancelled) }
 	to, err := types.ParseJID(o.Chat)
 	if err != nil {
 		return fmt.Errorf("%w: bad chat %q", errFinal, o.Chat)
@@ -663,7 +668,14 @@ func (c *Client) sendOne(ctx context.Context, cli *whatsmeow.Client, o model.Out
 	key := hex.EncodeToString(body.GetStickerMessage().GetFileSHA256())
 	if o.File != "" {
 		if err := c.upload(ctx, cli, &body, o.File); err != nil {
+			if ctx.Err() != nil && parent.Err() == nil && cancelled() {
+				return nil
+			}
 			return err
+		}
+		// cancelled while it uploaded: the file is up, the message stays here
+		if cancelled() {
+			return nil
 		}
 	}
 	if _, err := cli.SendMessage(ctx, to, &body, whatsmeow.SendRequestExtra{ID: types.MessageID(o.ID)}); err != nil {
@@ -743,9 +755,80 @@ func (c *Client) upload(ctx context.Context, cli *whatsmeow.Client, body *waE2E.
 	return nil
 }
 
-// Cancel takes a queued send back, if it has not gone out.
-func (c *Client) Cancel(ctx context.Context, ref Ref) error {
-	return c.ingest.Cancel(ctx, ref.Chat, ref.ID)
+// CancelSend takes back a send of ours that has not gone out: it leaves the
+// queue and every view, an upload under way stops, and the daemon's copy of
+// its file goes. A failed send can be taken back the same way. One that went
+// out is ErrRejected; that is message_revoke's.
+func (c *Client) CancelSend(ctx context.Context, ref Ref) error {
+	// a send queued a moment ago is only in the log until it folds
+	if err := c.ingest.Folded(ctx); err != nil {
+		return err
+	}
+	w, err := c.world()
+	if err != nil {
+		return err
+	}
+	var o model.Outgoing
+	found := false
+	for _, a := range w.Addrs(w.Now(model.Norm(ref.Chat))) {
+		got, ok, err := c.r.Outgoing(ctx, a, ref.ID)
+		if err != nil {
+			return err
+		}
+		if ok {
+			o, found = got, true
+			break
+		}
+	}
+	switch {
+	case !found:
+		return Errorf(ErrNotFound, "no send of ours waits as %s/%s", ref.Chat, ref.ID)
+	case o.Sent:
+		return Errorf(ErrRejected, "the message has gone out; delete it for everyone instead")
+	case o.Cancelled:
+		return nil
+	}
+	if err := c.ingest.Cancel(ctx, o.Chat, o.ID); err != nil {
+		return err
+	}
+	c.inFlight.stop(Ref{Chat: o.Chat, ID: o.ID})
+	if o.File != "" && strings.HasPrefix(o.File, filepath.Join(c.o.Paths.MediaCacheDir, "sent")+string(filepath.Separator)) {
+		if err := os.Remove(o.File); err != nil && !errors.Is(err, os.ErrNotExist) {
+			c.log.Warn().Err(err).Str("file", o.File).Msg("whatsapp: drop a cancelled send's file")
+		}
+	}
+	return nil
+}
+
+// sending is the sends being uploaded or sent right now, to stop on a cancel.
+type sending struct {
+	mu      sync.Mutex
+	stopFns map[Ref]context.CancelFunc
+}
+
+func (s *sending) start(ctx context.Context, ref Ref) (context.Context, func()) {
+	ctx, cancel := context.WithCancel(ctx)
+	s.mu.Lock()
+	if s.stopFns == nil {
+		s.stopFns = map[Ref]context.CancelFunc{}
+	}
+	s.stopFns[ref] = cancel
+	s.mu.Unlock()
+	return ctx, func() {
+		s.mu.Lock()
+		delete(s.stopFns, ref)
+		s.mu.Unlock()
+		cancel()
+	}
+}
+
+func (s *sending) stop(ref Ref) {
+	s.mu.Lock()
+	cancel := s.stopFns[ref]
+	s.mu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
 }
 
 const thumbMax = 100

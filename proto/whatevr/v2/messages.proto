@@ -656,6 +656,13 @@ message SendResult {
   string message_id = 1;
 }
 
+// takes back a send of ours that has not gone out (PENDING) or never will
+// (FAILED): it leaves the queue and every view, an upload under way stops.
+// NOT_FOUND for no such send, REJECTED for one that went out
+message SendCancel {
+  string message_id = 1;
+}
+
 // "" removes our reaction
 message MessageReact {
   string message_id = 1;

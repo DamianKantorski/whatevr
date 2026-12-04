@@ -94,6 +94,7 @@ type Client struct {
 
 	fronts   frontends
 	sends    chan struct{}
+	inFlight sending
 	media    *media
 	avatars  *avatars
 	stickers *stickers

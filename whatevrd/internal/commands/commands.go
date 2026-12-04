@@ -104,6 +104,7 @@ func Register(o Options) *Opener {
 		arm(v2.Request_SendText_case):            x.sendText,
 		arm(v2.Request_SendMedia_case):           x.sendMedia,
 		arm(v2.Request_SendSticker_case):         x.sendSticker,
+		arm(v2.Request_SendCancel_case):          x.cancelSend,
 		arm(v2.Request_PreferencesSet_case):      x.prefs,
 		arm(v2.Request_NotificationDismiss_case): x.dismiss,
 	}
@@ -411,6 +412,10 @@ func (x *commands) edit(ctx context.Context, s *server.Session, req *v2.Request)
 
 func (x *commands) revoke(ctx context.Context, s *server.Session, req *v2.Request) (*v2.Response, error) {
 	return onMessage(req.GetMessageRevoke().GetMessageId(), func(r whatsapp.Ref) error { return x.c.Revoke(ctx, r) })
+}
+
+func (x *commands) cancelSend(ctx context.Context, s *server.Session, req *v2.Request) (*v2.Response, error) {
+	return onMessage(req.GetSendCancel().GetMessageId(), func(r whatsapp.Ref) error { return x.c.CancelSend(ctx, r) })
 }
 
 func (x *commands) deleteForMe(ctx context.Context, s *server.Session, req *v2.Request) (*v2.Response, error) {
