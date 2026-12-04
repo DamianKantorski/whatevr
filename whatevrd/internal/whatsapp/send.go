@@ -313,13 +313,16 @@ func (c *Client) sendText(ctx context.Context, d Draft, text string) (Ref, error
 }
 
 // SendMedia queues a file: a picture, video or audio as itself, anything
-// else, or anything asked to, as a document. the file is copied first, the
-// caller may drop it once this returns.
-func (c *Client) SendMedia(ctx context.Context, d Draft, path, caption string, asDocument, viewOnce bool) (Ref, error) {
-	return c.once(ctx, d.Once, func() (Ref, error) { return c.sendMedia(ctx, d, path, caption, asDocument, viewOnce) })
+// else, or anything asked to, as a document; voice sends an Opus recording
+// as a voice message. the file is copied first, the caller may drop it once
+// this returns.
+func (c *Client) SendMedia(ctx context.Context, d Draft, path, caption string, asDocument, viewOnce, voice bool) (Ref, error) {
+	return c.once(ctx, d.Once, func() (Ref, error) {
+		return c.sendMedia(ctx, d, path, caption, asDocument, viewOnce, voice)
+	})
 }
 
-func (c *Client) sendMedia(ctx context.Context, d Draft, path, caption string, asDocument, viewOnce bool) (Ref, error) {
+func (c *Client) sendMedia(ctx context.Context, d Draft, path, caption string, asDocument, viewOnce, voice bool) (Ref, error) {
 	cli, err := c.loggedIn()
 	if err != nil {
 		return Ref{}, err
@@ -347,6 +350,14 @@ func (c *Client) sendMedia(ctx context.Context, d Draft, path, caption string, a
 		return Ref{}, err
 	}
 	kind := sendKind(mimeType, asDocument)
+	if voice {
+		// whatsapp plays a voice message only as opus in ogg; sniffing
+		// calls an ogg file application/ogg
+		if asDocument || (mimeType != "application/ogg" && mimeType != "audio/ogg") {
+			return Ref{}, Errorf(ErrInvalid, "a voice message must be Opus in Ogg")
+		}
+		kind = sendVoice
+	}
 	if viewOnce && kind == sendDocument {
 		return Ref{}, Errorf(ErrInvalid, "a document can't be view once")
 	}
@@ -375,6 +386,10 @@ func (c *Client) sendMedia(ctx context.Context, d Draft, path, caption string, a
 	return ref, err
 }
 
+// voiceMime is what whatsapp's own clients put on a voice message, and what
+// they look for to play one
+const voiceMime = "audio/ogg; codecs=opus"
+
 type sendAs int
 
 const (
@@ -382,6 +397,8 @@ const (
 	sendVideo
 	sendAudio
 	sendDocument
+	// a recorded voice message: audio with ptt set and its waveform
+	sendVoice
 )
 
 func sendKind(mimeType string, asDocument bool) sendAs {
@@ -434,6 +451,17 @@ func (c *Client) mediaBody(ctx context.Context, kind sendAs, path, mimeType, nam
 		a := &waE2E.AudioMessage{Mimetype: proto.String(mimeType), FileLength: proto.Uint64(size), ContextInfo: ci, ViewOnce: vo}
 		if f, ok := probe(ctx, path); ok && f.seconds > 0 {
 			a.Seconds = proto.Uint32(f.seconds)
+		}
+		return &waE2E.Message{AudioMessage: a}
+	case sendVoice:
+		a := &waE2E.AudioMessage{Mimetype: proto.String(voiceMime), PTT: proto.Bool(true), FileLength: proto.Uint64(size),
+			ContextInfo: ci, ViewOnce: vo}
+		if f, ok := probe(ctx, path); ok && f.seconds > 0 {
+			a.Seconds = proto.Uint32(f.seconds)
+		}
+		// the bars the bubble draws, on both sides; without ffmpeg none
+		if w, err := waveform(ctx, path); err == nil && len(w) == waveformBuckets {
+			a.Waveform = w
 		}
 		return &waE2E.Message{AudioMessage: a}
 	}

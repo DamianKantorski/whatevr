@@ -952,7 +952,7 @@ class SendText(_message.Message):
     def __init__(self, chat_id: _Optional[str] = ..., text: _Optional[str] = ..., reply_to: _Optional[str] = ..., mentions: _Optional[_Iterable[_Union[_people_pb2.Address, _Mapping]]] = ..., key: _Optional[str] = ...) -> None: ...
 
 class SendMedia(_message.Message):
-    __slots__ = ("chat_id", "path", "caption", "reply_to", "mentions", "as_document", "view_once", "key")
+    __slots__ = ("chat_id", "path", "caption", "reply_to", "mentions", "as_document", "view_once", "key", "voice")
     CHAT_ID_FIELD_NUMBER: _ClassVar[int]
     PATH_FIELD_NUMBER: _ClassVar[int]
     CAPTION_FIELD_NUMBER: _ClassVar[int]
@@ -961,6 +961,7 @@ class SendMedia(_message.Message):
     AS_DOCUMENT_FIELD_NUMBER: _ClassVar[int]
     VIEW_ONCE_FIELD_NUMBER: _ClassVar[int]
     KEY_FIELD_NUMBER: _ClassVar[int]
+    VOICE_FIELD_NUMBER: _ClassVar[int]
     chat_id: str
     path: str
     caption: str
@@ -969,7 +970,8 @@ class SendMedia(_message.Message):
     as_document: bool
     view_once: bool
     key: str
-    def __init__(self, chat_id: _Optional[str] = ..., path: _Optional[str] = ..., caption: _Optional[str] = ..., reply_to: _Optional[str] = ..., mentions: _Optional[_Iterable[_Union[_people_pb2.Address, _Mapping]]] = ..., as_document: _Optional[bool] = ..., view_once: _Optional[bool] = ..., key: _Optional[str] = ...) -> None: ...
+    voice: bool
+    def __init__(self, chat_id: _Optional[str] = ..., path: _Optional[str] = ..., caption: _Optional[str] = ..., reply_to: _Optional[str] = ..., mentions: _Optional[_Iterable[_Union[_people_pb2.Address, _Mapping]]] = ..., as_document: _Optional[bool] = ..., view_once: _Optional[bool] = ..., key: _Optional[str] = ..., voice: _Optional[bool] = ...) -> None: ...
 
 class SendSticker(_message.Message):
     __slots__ = ("chat_id", "sticker_id", "reply_to", "key")

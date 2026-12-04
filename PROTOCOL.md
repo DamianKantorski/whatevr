@@ -356,7 +356,7 @@ arrives through views, `PENDING` until it leaves.
 | method | params |
 | --- | --- |
 | `send_text` | `chat_id`, `text`, `reply_to`, `mentions` |
-| `send_media` | `chat_id`, `path`, `caption`, `reply_to`, `mentions`, `as_document`, `view_once`. The daemon copies the file before answering; the caller may delete its copy |
+| `send_media` | `chat_id`, `path`, `caption`, `reply_to`, `mentions`, `as_document`, `view_once`, `voice`. The daemon copies the file before answering; the caller may delete its copy. `voice` sends an Opus-in-Ogg recording as a voice message (push to talk), with a waveform the daemon works out; anything else is `INVALID_PARAMS` |
 | `send_sticker` | `chat_id`, `sticker_id`, `reply_to` |
 | `send_cancel` | `message_id`. Takes back a send that has not gone out (`PENDING`) or never will (`FAILED`): it leaves the queue and every view, an upload under way stops and the daemon's copy of the file goes. `done`; `NOT_FOUND` for no such send, `REJECTED` for one that went out (that is `message_revoke`) |
 

@@ -372,7 +372,7 @@ func (x *commands) sendMedia(ctx context.Context, s *server.Session, req *v2.Req
 		return nil, err
 	}
 	d.Once = once(p)
-	return sent(x.c.SendMedia(ctx, d, p.GetPath(), p.GetCaption(), p.GetAsDocument(), p.GetViewOnce()))
+	return sent(x.c.SendMedia(ctx, d, p.GetPath(), p.GetCaption(), p.GetAsDocument(), p.GetViewOnce(), p.GetVoice()))
 }
 
 func (x *commands) sendSticker(ctx context.Context, s *server.Session, req *v2.Request) (*v2.Response, error) {

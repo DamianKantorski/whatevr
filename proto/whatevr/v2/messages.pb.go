@@ -8351,6 +8351,7 @@ type SendMedia struct {
 	xxx_hidden_AsDocument bool                   `protobuf:"varint,6,opt,name=as_document,json=asDocument"`
 	xxx_hidden_ViewOnce   bool                   `protobuf:"varint,7,opt,name=view_once,json=viewOnce"`
 	xxx_hidden_Key        string                 `protobuf:"bytes,8,opt,name=key"`
+	xxx_hidden_Voice      bool                   `protobuf:"varint,9,opt,name=voice"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
 }
@@ -8438,6 +8439,13 @@ func (x *SendMedia) GetKey() string {
 	return ""
 }
 
+func (x *SendMedia) GetVoice() bool {
+	if x != nil {
+		return x.xxx_hidden_Voice
+	}
+	return false
+}
+
 func (x *SendMedia) SetChatId(v string) {
 	x.xxx_hidden_ChatId = v
 }
@@ -8470,6 +8478,10 @@ func (x *SendMedia) SetKey(v string) {
 	x.xxx_hidden_Key = v
 }
 
+func (x *SendMedia) SetVoice(v bool) {
+	x.xxx_hidden_Voice = v
+}
+
 type SendMedia_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -8485,6 +8497,10 @@ type SendMedia_builder struct {
 	// answers the first one's result; the same key with other params is
 	// INVALID_PARAMS. empty is no key
 	Key string
+	// a recorded voice message (push to talk) rather than an audio file: the
+	// file must be Opus in Ogg, as whatsapp records them; the daemon works
+	// out its waveform (with ffmpeg; without it the bubble is flat)
+	Voice bool
 }
 
 func (b0 SendMedia_builder) Build() *SendMedia {
@@ -8499,6 +8515,7 @@ func (b0 SendMedia_builder) Build() *SendMedia {
 	x.xxx_hidden_AsDocument = b.AsDocument
 	x.xxx_hidden_ViewOnce = b.ViewOnce
 	x.xxx_hidden_Key = b.Key
+	x.xxx_hidden_Voice = b.Voice
 	return m0
 }
 
@@ -10195,7 +10212,7 @@ const file_whatevr_v2_messages_proto_rawDesc = "" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12\x19\n" +
 	"\breply_to\x18\x03 \x01(\tR\areplyTo\x12/\n" +
 	"\bmentions\x18\x04 \x03(\v2\x13.whatevr.v2.AddressR\bmentions\x12\x10\n" +
-	"\x03key\x18\x05 \x01(\tR\x03key\"\xee\x01\n" +
+	"\x03key\x18\x05 \x01(\tR\x03key\"\x84\x02\n" +
 	"\tSendMedia\x12\x17\n" +
 	"\achat_id\x18\x01 \x01(\tR\x06chatId\x12\x12\n" +
 	"\x04path\x18\x02 \x01(\tR\x04path\x12\x18\n" +
@@ -10205,7 +10222,8 @@ const file_whatevr_v2_messages_proto_rawDesc = "" +
 	"\vas_document\x18\x06 \x01(\bR\n" +
 	"asDocument\x12\x1b\n" +
 	"\tview_once\x18\a \x01(\bR\bviewOnce\x12\x10\n" +
-	"\x03key\x18\b \x01(\tR\x03key\"r\n" +
+	"\x03key\x18\b \x01(\tR\x03key\x12\x14\n" +
+	"\x05voice\x18\t \x01(\bR\x05voice\"r\n" +
 	"\vSendSticker\x12\x17\n" +
 	"\achat_id\x18\x01 \x01(\tR\x06chatId\x12\x1d\n" +
 	"\n" +

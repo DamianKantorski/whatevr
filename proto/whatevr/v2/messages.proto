@@ -640,6 +640,10 @@ message SendMedia {
   // answers the first one's result; the same key with other params is
   // INVALID_PARAMS. empty is no key
   string key = 8;
+  // a recorded voice message (push to talk) rather than an audio file: the
+  // file must be Opus in Ogg, as whatsapp records them; the daemon works
+  // out its waveform (with ffmpeg; without it the bubble is flat)
+  bool voice = 9;
 }
 
 message SendSticker {
